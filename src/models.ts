@@ -112,7 +112,7 @@ export enum SlurmJobStatus {
     UNKNOWN = 'unknown',
 }
 
-export type ViewSession = SlurmSession & { status: SessionStatus; samples: UsageSample[]; isCurrent?: boolean; windowAlive?: boolean; opening?: boolean; starting?: boolean };
+export type ViewSession = SlurmSession & { status: SessionStatus; samples: UsageSample[]; nodeDisk?: StorageArea; isCurrent?: boolean; windowAlive?: boolean; opening?: boolean; starting?: boolean };
 
 export const SAMPLE_HISTORY_LEN = 20; // rolling live-sample window, also the sparkline slot count
 export const POLLING_INTERVAL_MS = 5000;
@@ -155,7 +155,7 @@ export interface Run {
     samples: UsageSample[];
 }
 
-export interface RunsFile { runs: Run[]; samples: UsageSample[]; stats?: RunStats }
+export interface RunsFile { runs: Run[]; samples: UsageSample[]; stats?: RunStats; nodeDisk?: StorageArea }
 
 export interface StatsState {
     runs: Run[];
@@ -184,8 +184,25 @@ export interface SessionsState {
     alert: { title: string; message: string } | null;
 }
 
+// A storage area's use against its limit, in KiB. The limit is the user's quota, or the file system's size when the
+// host reports no quota for the user (source 'df'): then other users' files count too.
+export interface StorageArea {
+    name: string; // the variable that names it, lowercased: home, scratch, work, project
+    path: string;
+    usedKib: number;
+    limitKib: number;
+    source: 'lfs' | 'quota' | 'df' | 'node'; // node: a running job's compute-node /tmp, shared with other jobs there
+}
+
+// An SSH host's storage reading is in exactly one phase, as HostRuntime's.
+export type HostStorage =
+    | { phase: 'loading' }
+    | { phase: 'error'; message: string }
+    | { phase: 'ready'; areas: StorageArea[]; at: number };
+
 export interface HostsState {
     sshHosts: SshHost[];
+    storage: Record<string, HostStorage>;
 }
 
 // What each webview posts to its provider; `ready` is every view's first message.
@@ -194,7 +211,7 @@ export type SessionsMessage =
     | { command: 'addSession'; alias: string; partition: string; account: string; rootFolder: string; resources: Resources }
     | { command: 'refreshSlurmDiscovery'; alias: string }
     | { command: 'prepareLaunchSession' | 'stopSessionExecution' | 'connectTunnel' | 'deleteSession'; sessionId: string };
-export type HostsMessage = { command: 'ready' } | { command: 'deleteSshHost' | 'openTerminal' | 'editSshHost'; alias: string };
+export type HostsMessage = { command: 'ready' } | { command: 'deleteSshHost' | 'openTerminal' | 'editSshHost' | 'checkStorage'; alias: string };
 export type StatsMessage = { command: 'ready' } | { command: 'openRunSummary'; sessionId: string; jobId: string };
 export type WebviewMessage = SessionsMessage | HostsMessage | StatsMessage;
 

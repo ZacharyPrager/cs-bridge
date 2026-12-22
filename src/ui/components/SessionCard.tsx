@@ -7,6 +7,7 @@ import { isReachable } from '@/modules/sessionMachine';
 import { Row, Stack, Text, Card, Icon, ActionIcon, Button, Spinner, Chip } from '@/ui/components/base';
 import { Sparkline } from '@/ui/components/Sparkline';
 import { usageGraphs, graphTitle, drawable } from '@/ui/components/UsageGraphs';
+import { StorageBar } from '@/ui/components/StorageBars';
 import { post } from '@/ui/platform/vscode';
 
 interface Props {
@@ -89,6 +90,8 @@ export function SessionCard({ session, remote }: Props) {
             </Row>
             <Stack gap={6}>
                 {m.details ? <Divided items={m.details.map(t => <Text key={t} size={11}>{t}</Text>)} /> : <ResourceStats session={session} />}
+                {/* The compute node's /tmp, read once a minute while the run is up; it goes with the run. */}
+                {session.nodeDisk && isReachable(session.status) ? <StorageBar area={session.nodeDisk} /> : null}
                 <Row gap={6}>
                     <Chip label={m.kind} icon={m.driverIcon} background={tint} />
                     <Row style={statusStyle}><Text ellipsis title={m.status.title ?? m.status.text}>{m.status.text}</Text></Row>

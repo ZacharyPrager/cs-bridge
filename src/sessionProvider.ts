@@ -6,7 +6,7 @@ import { SshManager, openSshWindow } from './modules/sshSupport';
 import { getSlurmDiscovery } from './modules/slurmSupport';
 import { csHostAlias } from './modules/sshHostsStore';
 import { addSession, deleteSession, getSession, getAllSessions, patch, setError, onSessionsChange, windowState, statusOf, fail, live, claim, owns, disown, requestStop } from './extensionStore';
-import { readRecentSamples, onRunsChange } from './modules/runStore';
+import { readNodeDisk, readRecentSamples, onRunsChange } from './modules/runStore';
 import { getMicrosoftAccountLabel } from './modules/tunnelSupport';
 import { Backends, SessionMonitor, SlurmBackend, prepareLaunch } from './modules/sessionSupport';
 import { Transports, disposeAllTunnelClients, disposeTunnelClient } from './modules/transport';
@@ -220,7 +220,7 @@ export class SessionProvider extends WebviewProvider<SessionsMessage> implements
                     .map((s) => {
                         const live = windowState(s);
                         if (live.windowAlive) { clearTimeout(this.opening.get(s.id)); this.opening.delete(s.id); }
-                        return { ...s, status: statusOf(s), ...live, opening: this.opening.has(s.id), starting: this.starting.has(s.id), samples: readRecentSamples(s.id) };
+                        return { ...s, status: statusOf(s), ...live, opening: this.opening.has(s.id), starting: this.starting.has(s.id), samples: readRecentSamples(s.id), nodeDisk: readNodeDisk(s.id) };
                     })
                     .sort((a, b) => b.id.localeCompare(a.id)), // newest first
                 draftAlias: this.draftAlias,

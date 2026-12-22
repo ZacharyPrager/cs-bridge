@@ -55,6 +55,24 @@ alias. Stop a session's job before you rename or remove its host.
 
 <img src="https://raw.githubusercontent.com/cyber-shuttle/CS-Bridge/HEAD/docs/media/01-hosts.png" alt="Compute Hosts view" width="360">
 
+### See how much room you have left
+
+Each host shows a bar for each of your folders: home, scratch, work and project. The color shows how full the folder
+is. It turns yellow at 75% and red at 90%. A job that tries to save to a full folder fails, and the error often
+doesn't say why.
+
+<img src="https://raw.githubusercontent.com/cyber-shuttle/CS-Bridge/HEAD/docs/media/demo-storage.webp" alt="Checking storage on each compute host and watching the bars fill in" width="800">
+
+- Click **Check Storage** under a host to see its bars. It connects the same way a session does, so it may ask for a
+  password or code.
+- If this window is already connected to a host, its bars update on their own. They update again when you click
+  refresh.
+- CS Bridge also checks `~/scratch`, because some clusters put scratch there.
+- Each bar shows your own quota. If a cluster doesn't report one, the bar shows the whole disk instead. Hover over a
+  bar to see which.
+
+The readings are not saved. They go away when you close the window.
+
 ### Request a compute node from a form
 
 Choose the partition, Slurm account, CPUs, memory and GPUs the cluster offers. **Add** checks the request with Slurm
@@ -75,6 +93,9 @@ warning colour in the last 10 minutes. It also has a **Stop** button. When the j
 
 Each Slurm session shows its job state, remaining walltime, and its current CPU, memory and GPU use. You can see a
 queued job start and spot an idle or overloaded one.
+
+A running session also shows a **node** bar. It is the compute node's own disk, `/tmp`, which other jobs on the node
+share. It is read once a minute and goes away when the job ends.
 
 <img src="https://raw.githubusercontent.com/cyber-shuttle/CS-Bridge/HEAD/docs/media/03-sessions.png" alt="Sessions view with live usage" width="360">
 

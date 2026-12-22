@@ -1,7 +1,8 @@
-import { UsageSample, SlurmDiscovery, SlurmJobStatus, SlurmSession, nonEmpty } from '../models';
+import { StorageArea, UsageSample, SlurmDiscovery, SlurmJobStatus, SlurmSession, nonEmpty } from '../models';
 import { SshManager } from './sshSupport';
 import { parseSample } from './linkspanSupport';
 import { parseAccounts, parsePartitionLine, parseSacctStatus } from './slurmParse';
+import { NODE_DISK_COMMAND, parseStorage } from './storageParse';
 
 type Job = Pick<SlurmSession, 'alias' | 'jobId'>;
 
@@ -16,6 +17,13 @@ export async function getSampleViaSrun({ alias, jobId }: Job, controlPort: numbe
     const command = `srun --jobid=${jobId} --overlap --quiet --input none `
         + `curl -sf --max-time 4 http://127.0.0.1:${controlPort}/api/v1/usage`;
     return parseSample(await SshManager.getInstance().runRemoteCommand(alias, command, { batch: true }));
+}
+
+// The job's compute-node /tmp, or undefined if df answered nothing. --input none as for getSampleViaSrun.
+export async function getNodeDiskViaSrun({ alias, jobId }: Job): Promise<StorageArea | undefined> {
+    const command = `srun --jobid=${jobId} --overlap --quiet --input none sh -c '${NODE_DISK_COMMAND}'`;
+    const [area] = parseStorage(await SshManager.getInstance().runRemoteCommand(alias, command, { batch: true }));
+    return area && { ...area, source: 'node' };
 }
 
 // Everything the session form needs, or an error the form shows with Retry: a host that answers for accounts but not

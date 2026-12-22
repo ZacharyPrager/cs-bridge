@@ -1,7 +1,8 @@
-import { UsageSample, SAMPLE_HISTORY_LEN, RunStats, Run, RunsFile } from '../models';
+import { UsageSample, SAMPLE_HISTORY_LEN, RunStats, Run, RunsFile, StorageArea } from '../models';
 import { Files, JsonDir } from './store';
 
-// One file per session: runs/{id}.json = { runs, samples, stats }, the run history, live samples and live sacct copy.
+// One file per session: runs/{id}.json = { runs, samples, stats, nodeDisk }, the run history, live samples, live sacct
+// copy and the live run's compute-node /tmp.
 const RUNS_PER_SESSION = 10;
 // On disk any field may be absent. Runs from before 0.2.4 may lack samples, and runs that outlived their session a walltime.
 export type StoredRunsFile = Partial<Omit<RunsFile, 'runs'> & { runs: (Omit<Run, 'samples' | 'wallMinutes'> & Partial<Run>)[] }>;
@@ -31,6 +32,9 @@ export const readRecentSamples = (id: string): UsageSample[] => read(id).samples
 
 export const writeSessionStats = (id: string, stats: RunStats): void => mutate(id, cur => ({ ...cur, stats }));
 export const readSessionStats = (id: string): RunStats | undefined => read(id).stats;
+
+export const writeNodeDisk = (id: string, nodeDisk: StorageArea): void => mutate(id, cur => ({ ...cur, nodeDisk }));
+export const readNodeDisk = (id: string): StorageArea | undefined => read(id).nodeDisk;
 
 export const resetLive = (id: string): void => mutate(id, cur => ({ runs: cur.runs, samples: [] }));
 

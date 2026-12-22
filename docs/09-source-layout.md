@@ -29,6 +29,7 @@ example `extensionStore`, `logger`, `plane` and `models`.
 |---|---|
 | SSH | `sshSupport`, `sshShell`, `sshHostsStore`, `sshCommandParser` |
 | Slurm | `slurmLaunch`, `slurmParse`, `slurmSupport` |
+| Storage quotas | `storageParse`, `storageSupport` |
 | Linkspan HTTP client | `linkspanSupport` |
 | Dev Tunnels | `tunnelSupport` |
 | Forwarding relay client (both transports); the CyberShuttle API tunnel clients **(experimental)** | `linkTunnel` |

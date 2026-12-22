@@ -8,6 +8,10 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
 ### Added
 
+- Storage in the Compute Hosts view: a bar under each host for its home, scratch, work and project folders, green,
+  yellow or red by the room left. **Check Storage** reads a host; one this window is signed in to is read on its own.
+- A **node** bar on a running Slurm session: the compute node's `/tmp`, read once a minute.
+
 - CyberShuttle hosts **(experimental)**: signed in, your cluster configs are hosts. The CyberShuttle API runs their jobs, without SSH.
   A login the host leaves to you, such as a one-time code, opens the SSH authentication panel.
 

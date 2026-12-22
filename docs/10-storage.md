@@ -10,7 +10,7 @@ How windows share these files is in [Cross-window state](03-cross-window-state.m
 | Where | What |
 |---|---|
 | Extension storage `sessions/` | one session record per id |
-| Extension storage `runs/` | one file per session: its last 10 runs, last 20 live samples and latest Slurm stats (`runStore.ts`) |
+| Extension storage `runs/` | one file per session: its last 10 runs, last 20 live samples, latest Slurm stats and the compute node's `/tmp` (`runStore.ts`). The `/tmp` reading is an optional field, so files without it still read. |
 | Extension storage `windows/` | one heartbeat per window |
 | Extension storage `ssh_keys/` | per-session keys `id_cshost-<sessionId>` (ed25519, no `.pub` kept); EC2 key pairs `cs-aws-generated-key-<region>-<machine>` **(experimental)** |
 | Extension storage `ssh_config` | the per-session SSH hosts |

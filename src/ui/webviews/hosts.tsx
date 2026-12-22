@@ -1,8 +1,9 @@
 import { useState } from 'preact/hooks';
 import type { ComponentChildren } from 'preact';
-import { HOST_SOURCE_ICON, type HostsState, type SshHost } from '@/models';
+import { HOST_SOURCE_ICON, type HostStorage, type HostsState, type SshHost } from '@/models';
 import { post, useWebviewState, mount } from '@/ui/platform/vscode';
 import { Row, Stack, Text, Icon, Button } from '@/ui/components/base';
+import { StorageBars } from '@/ui/components/StorageBars';
 
 const SOURCE_TITLE: Record<SshHost['source'], string> = { user: 'User SSH config (~/.ssh/config)', system: 'System SSH config (read-only)', cybershuttle: 'CyberShuttle cluster config (read-only)' };
 
@@ -15,7 +16,7 @@ function DetailRow({ label, children }: { label: string; children: ComponentChil
     );
 }
 
-function HostItem({ host }: { host: SshHost }) {
+function HostItem({ host, storage }: { host: SshHost; storage?: HostStorage }) {
     const [open, setOpen] = useState(false);
     const src = host.source;
     return (
@@ -25,6 +26,8 @@ function HostItem({ host }: { host: SshHost }) {
                 <Icon name={HOST_SOURCE_ICON[src]} title={SOURCE_TITLE[src]} />
                 <Text weight={600} ellipsis>{host.alias}</Text>
             </Row>
+            {/* Indented to the alias: past the chevron and source icon. */}
+            {storage ? <Stack pad="0 0 5px 40px"><StorageBars storage={storage} /></Stack> : null}
             {open ? (
                 <Stack gap={4} pad="0 0 6px 22px">
                     <DetailRow label="Username">{host.user ?? '—'}</DetailRow>
@@ -34,6 +37,7 @@ function HostItem({ host }: { host: SshHost }) {
                     ) : null}
                     {/* zoom 0.85 matches the Sessions-view action buttons (e.g. Connect). */}
                     <Row gap={6} justify="flex-end" pad="2px 0 0" style={{ zoom: 0.85 }}>
+                        {src === 'cybershuttle' ? null : <Button icon="database" disabled={storage?.phase === 'loading'} onClick={() => post({ command: 'checkStorage', alias: host.alias })}>Check Storage</Button>}
                         {src === 'cybershuttle' ? null : <Button icon="terminal" onClick={() => post({ command: 'openTerminal', alias: host.alias })}>Terminal</Button>}
                         {src === 'user' ? <Button icon="edit" onClick={() => post({ command: 'editSshHost', alias: host.alias })}>Edit</Button> : null}
                         {src === 'user' ? <Button icon="trash" onClick={() => post({ command: 'deleteSshHost', alias: host.alias })}>Delete</Button> : null}
@@ -47,7 +51,7 @@ function HostItem({ host }: { host: SshHost }) {
 function HostList({ state }: { state: HostsState }) {
     const hosts = state.sshHosts; // user entries first, as getMergedHosts orders them
     if (hosts.length === 0) { return <Text muted style={{ margin: '4px 0' }}>No compute hosts yet — use + above.</Text>; }
-    return <>{hosts.map(host => <HostItem key={host.alias} host={host} />)}</>;
+    return <>{hosts.map(host => <HostItem key={host.alias} host={host} storage={state.storage[host.alias]} />)}</>;
 }
 
 function Root() {

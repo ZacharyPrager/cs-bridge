@@ -64,6 +64,7 @@ error. The extension answers with one message, `{command: 'state', state}`.
 | Sessions | `stopRemoteSession` | a remote window's **Stop**. Runs `csbridge.stopRemoteSession`. |
 | Sessions | `deleteSession` | the card's **×** (`confirmAndDeleteSession`) |
 | Compute Hosts | `openTerminal`, `editSshHost`, `deleteSshHost` | see [SSH hosts](04-ssh.md#ssh-hosts) |
+| Compute Hosts | `checkStorage` | **Check Storage**: reads the host's storage (`getHostStorage`), signing in if needed |
 | Run History | `openRunSummary` | opens the run's summary tab |
 
 The SSH auth panel is `csbridge.sshAuth`. Its HTML is inline, from `renderAuthHtml` in `sshShell.ts`. It posts

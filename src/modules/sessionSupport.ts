@@ -4,18 +4,20 @@ import { PlaneError, type Deployment } from '../plane';
 import { getSession, patch, setError, observe, statusOf, live, claim, owns, disown } from '../extensionStore';
 import { recordSessionRun, sacctStats } from '../sessionRunSupport';
 import { SshManager, deleteSessionPrivateKey, hasSessionKey, syncSshConfig } from './sshSupport';
-import { getSampleViaSrun, getSlurmJobStatus } from './slurmSupport';
+import { getNodeDiskViaSrun, getSampleViaSrun, getSlurmJobStatus } from './slurmSupport';
 import { buildSlurmScript } from './slurmParse';
 import { isReachable, isTerminal } from './sessionMachine';
 import { checkSlurmAvailability, linkspanIsUpToDate, installLinkspan, submitJobToSlurm, LaunchDraft } from './slurmLaunch';
 import { Transport, Transports, connectSessionToTunnel, disconnectSessionFromTunnel, disposeTunnelClient, ensureRemoteSession, isTunnelClientConnected } from './transport';
 import { getSample } from './linkspanSupport';
-import { appendSample, writeSessionStats, resetLive } from './runStore';
+import { appendSample, writeNodeDisk, writeSessionStats, resetLive } from './runStore';
 import { getOrSet } from './util';
 
 const logger = Logger.getInstance();
 // How often to refresh the in-run sacct copy; coarse since usage only flushes at step end.
 const SACCT_REFRESH_MS = 30_000;
+// How often to read the compute node's /tmp; disk use moves slowly, and each read is an srun step.
+const NODE_DISK_REFRESH_MS = 60_000;
 // Consecutive failed probes before we stop trusting the tunnel and cross-check the job over batch sacct.
 const PROBE_GIVEUP = 6;
 
@@ -133,7 +135,7 @@ export class SessionMonitor {
     }
 }
 
-interface Tally { probeFails: number; sacctAt?: number }
+interface Tally { probeFails: number; sacctAt?: number; nodeDiskAt?: number }
 export class SlurmBackend implements Backend {
     readonly label = 'Compute host';
     private runs = new Map<string, Tally>(); // this window's tallies per session
@@ -254,6 +256,7 @@ export class SlurmBackend implements Backend {
                     setError(session, ''); // samples go to the per-session runs file, not the record
                     if (m.memBytes !== undefined) { appendSample(session.id, { ...m, atMs: Date.now() }); }
                     void this.refreshStats(session, alive);
+                    void this.refreshNodeDisk(session, alive);
                 }
                 catch (err) {
                     if (alive() && isReachable(statusOf(session))) {
@@ -343,6 +346,17 @@ export class SlurmBackend implements Backend {
         run.sacctAt = now;
         const m = await sacctStats(session);
         if (m && alive()) { writeSessionStats(session.id, m); }
+    }
+
+    // Throttled read of the compute node's /tmp, fire-and-forget like refreshStats. Slurm over SSH only: CyberShuttle
+    // hosts have no SSH host to run srun from. A failed read keeps the last one.
+    private async refreshNodeDisk(session: SlurmSession, alive: () => boolean): Promise<void> {
+        const now = Date.now(), run = this.run(session.id);
+        if (session.clusterConfigId) { return; }
+        if (run.nodeDiskAt !== undefined && now - run.nodeDiskAt < NODE_DISK_REFRESH_MS) { return; }
+        run.nodeDiskAt = now;
+        const area = await getNodeDiskViaSrun(session).catch(() => undefined); // the next read retries
+        if (area && alive()) { writeNodeDisk(session.id, area); }
     }
 }
 

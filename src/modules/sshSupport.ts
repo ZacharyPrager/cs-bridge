@@ -119,6 +119,12 @@ export class SshManager {
         return stdout;
     }
 
+    // Whether this window holds an authenticated shell to the SSH host, so a command there costs no new connection.
+    public hasShell(alias: string): boolean {
+        const shell = this.shells.get(alias);
+        return !!shell && shell.alive && !shell.connecting;
+    }
+
     private disposeAll(): void {
         for (const shell of this.shells.values()) { shell.alive = false; shell.proc.kill(); }
         this.shells.clear();
